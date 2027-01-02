@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>yootri — 70.3 and IRONMAN training</title>
+<link rel="icon" href="favicon.ico" sizes="32x32" />
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+<meta name="theme-color" content="#161826" />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black" />
+<meta name="apple-mobile-web-app-title" content="yootri" />
+<script>
+  /* Before first paint, so a light-theme reader never sees a dark flash. */
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('yootri_theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/nocturne.css" />
+<link rel="stylesheet" href="assets/app.css" />
+</head>
+<body>
+  <header class="top" id="top"></header>
+  <main id="main" tabindex="-1"></main>
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="assets/ui/main.js"></script>
+</body>
+</html>

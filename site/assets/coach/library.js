@@ -117,7 +117,7 @@ export function describeSession(session, library, thresholds) {
   const target = targetText(workout.target, thresholds);
   const distance = session.meters ? `${session.meters.toLocaleString('en-GB')} m` : '';
   const step = workout.steps[session.step];
-  if (!step) return [distance, `steady at ${target}`].filter(Boolean).join(', ');
+  if (!step) return [distance, workout.target.kind === 'effort' ? target : `steady at ${target}`].filter(Boolean).join(', ').replace(/^[a-z]/, (c) => c.toUpperCase());
   const n = session.reps ?? step.reps;
   const size = step.meters ? `${step.meters} m` : `${step.min} min`;
   const rest = workout.rest && n > 1 ? `, ${restText(workout.rest)} easy between` : '';

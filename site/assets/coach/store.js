@@ -8,14 +8,21 @@ import { STARTER_LIBRARY, normalizeLibrary } from './library.js';
 import { BLOCK_WEEKS, layWeeks, normalizeWeeks, relayWeeks } from './periods.js';
 import { normalizeRules } from './volume.js';
 import { mainRace, normalizeEvents, raceProblem } from './races.js';
-import { insertSessions, planSeason, raceClash, rebuildSessions, sortSessions } from './build.js';
+import { defined, insertSessions, planSeason, raceClash, rebuildSessions, sortSessions } from './build.js';
 
 export const SCHEMA = 4;
 
 const text = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 const num = (v, lo, hi) => (Number.isFinite(v) && v >= lo && v <= hi ? v : undefined);
-const realDate = (iso) => typeof iso === 'string' && toISO(parseISO(iso)) === iso;
-const defined = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+/* A season names the same few hundred dates over and over, so each is checked once. */
+const known = new Set();
+function realDate(iso) {
+  if (known.has(iso)) return true;
+  if (typeof iso !== 'string' || toISO(parseISO(iso)) !== iso) return false;
+  if (known.size > 5000) known.clear();
+  known.add(iso);
+  return true;
+}
 const must = (ok, message) => { if (!ok) throw new Error(message); };
 
 function normalizeSession(s) {

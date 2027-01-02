@@ -115,11 +115,13 @@ export function raceClash(events, date, role) {
 /* The step a slot is on. Steps are spread over the loading weeks the workout suits.
    A week tapered for a training race is counted in the spread but does not move
    the step on, so the week after carries on from where it was. */
-function pickWorkout(slot, week, context, season, minutes) {
+function pickWorkout(slot, week, context, season, minutes, seen) {
   const workout = season.library.find((w) => suits(w, slot, week.period));
   if (!workout) return {};
   if (!workout.steps.length) return { workoutId: workout.id, name: workout.name };
-  const planned = context.filter((w) => (w.kind === 'training' || w.kind === 'race-taper') && suits(workout, slot, w.period));
+  const key = `${slot.id} ${workout.id}`;
+  if (!seen.has(key)) seen.set(key, context.filter((w) => (w.kind === 'training' || w.kind === 'race-taper') && suits(workout, slot, w.period)));
+  const planned = seen.get(key);
   const before = planned.filter((w) => w.kind === 'training' && w.monday < week.monday).length;
   const at = week.kind === 'training' ? before : before - 1;
   let step = planned.length ? Math.floor((Math.max(0, at) * workout.steps.length) / planned.length) : 0;
@@ -134,14 +136,17 @@ function pickWorkout(slot, week, context, season, minutes) {
 
 /**
  * The whole season as the template gives it: `{ sessions, notes }`. Claude's draft
- * starts from this, and without Claude this is the season.
+ * starts from this, and without Claude this is the season. `mondays` limits the
+ * work to those weeks; what a week holds is the same either way.
  */
-export function planSeason(season) {
+export function planSeason(season, { mondays = null } = {}) {
+  const seen = new Map();
   const pace = swimPace(season.thresholds);
   const context = weekContext(season);
   const sessions = [];
   const notes = [];
   for (const week of context) {
+    if (mondays && !mondays.has(week.monday)) continue;
     const items = slotsFor(week, season.template).flatMap((slot) => {
       const date = plus(week.monday, DAYS.indexOf(slot.day));
       if (raceClash(season.events, date, slot.role)) return [];
@@ -161,7 +166,7 @@ export function planSeason(season) {
         sessions.push({
           id, date, slotId: slot.id, disc: slot.disc, role: slot.role, name: slot.name, minutes,
           ...(slot.disc === 'Swim' ? { meters: swimMeters(minutes, pace) } : {}),
-          ...pickWorkout(slot, week, context, season, minutes),
+          ...pickWorkout(slot, week, context, season, minutes, seen),
           done: false,
         });
       }
@@ -169,6 +174,11 @@ export function planSeason(season) {
   }
   return { sessions, notes };
 }
+
+export const defined = (o) => {
+  for (const k in o) if (o[k] === undefined) delete o[k];
+  return o;
+};
 
 const FACTS = ['date', 'minutes', 'meters', 'workoutId', 'step', 'reps', 'name'];
 const same = (a, b) => FACTS.every((f) => a[f] === b[f]);
@@ -198,10 +208,10 @@ export function rebuildSessions(before, after, today) {
     if (o && same(o, g)) { out.push(s); continue; }
     const moved = o && s.date !== o.date;
     const chosen = o && (s.workoutId !== o.workoutId || s.step !== o.step);
-    out.push({
+    out.push(defined({
       ...g, date: moved ? s.date : g.date, ...(s.note ? { note: s.note } : {}),
       ...(chosen ? keepChoice(s, g, after, periods.get(g.id.slice(0, 10))) : {}),
-    });
+    }));
   }
   const added = [...now.values()].filter((g) => g.date >= today && !stored.has(g.id) && !was.has(g.id));
   return insertSessions(out.filter((s) => settled(s) || !raceClash(after.events, s.date, s.role)), added, after.template);
@@ -231,9 +241,7 @@ function keepChoice(s, g, season, period) {
   return reps === null ? choice : { ...choice, step: s.step, reps: reps < step.reps ? reps : undefined };
 }
 
-export const sortSessions = (list) => list
-  .map((s) => Object.fromEntries(Object.entries(s).filter(([, v]) => v !== undefined)))
-  .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+export const sortSessions = (list) => [...list].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 
 /* ---- Claude's rows ------------------------------------------------------- */
 
@@ -252,7 +260,8 @@ export function allowedRange(planned, week, slot, pace) {
  */
 export function applyRows(season, sessions, rows, { today }) {
   const pace = swimPace(season.thresholds);
-  const planned = new Map(planSeason(season).sessions.map((s) => [s.id, s]));
+  const mondays = new Set((Array.isArray(rows) ? rows : []).map((r) => String(r?.id).slice(0, 10)));
+  const planned = new Map(planSeason(season, { mondays }).sessions.map((s) => [s.id, s]));
   const weeks = new Map(weekContext(season).map((w) => [w.monday, w]));
   const before = new Map(sessions.map((s) => [s.id, s]));
   const next = new Map(before);

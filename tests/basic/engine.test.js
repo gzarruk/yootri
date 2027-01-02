@@ -310,3 +310,12 @@ test('undo: any run of edits goes back to the identical season, and forward agai
   for (let i = 0; i < 50; i++) h = remember(h, s, 'x');
   assert.equal(h.past.length, UNDO_STEPS);
 });
+
+test('build: planning a few weeks gives exactly what the whole season gives for them', () => {
+  for (const s of [half(), full(33)]) {
+    const all = planSeason(s).sessions;
+    for (const w of s.weeks) {
+      assert.deepEqual(planSeason(s, { mondays: new Set([w.monday]) }).sessions, all.filter((x) => x.id.startsWith(w.monday)));
+    }
+  }
+});

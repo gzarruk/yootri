@@ -5,7 +5,8 @@ version only uses a **test document** and a made-up season, never your training 
 
 Run everything from this folder. Use Cloudflare's **Free** plan and do not add a card.
 
-1. **Service account.** In the Google Cloud console, for the project yootri uses:
+1. **Service account.** In the Google Cloud console, in the project yootri already uses
+   (`projectId` in `index.html`; a new project has no data, and may have billing on):
    IAM & Admin → Service Accounts → Create. Give it the role **Cloud Datastore User**
    and nothing else. Then Keys → Add key → JSON. Keep the file outside this repo.
 2. **Your user id.** Firebase console → Authentication → Users → copy your **User UID**.
@@ -35,5 +36,8 @@ Run everything from this folder. Use Cloudflare's **Free** plan and do not add a
    yootri full season test 20 times." That is the heaviest work the real version will do.
 7. **Check the limits.** Cloudflare dashboard → Workers → yootri-connector → Metrics.
    Look for errors called *Exceeded CPU Limits*. None after the 20 season tests is a pass.
+   Measured 2 Jan 2027: 4 to 8 ms typical, 16 ms once, on a server just started. The limit is
+   10 ms, with some slack for rare overruns. A new service account can answer 403 for a few
+   minutes before it settles.
 
 To cut off access, set a new `CONNECTOR_KEY`. To remove it all: `npx wrangler delete`.
