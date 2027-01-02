@@ -28,3 +28,6 @@ __pycache__/
 garmin-tokens.json
 garmin-bridge-token
 docs/FINDINGS.md
+.env
+# Wrangler writes the Cloudflare account it signed in to here.
+.wrangler/
